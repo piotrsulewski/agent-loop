@@ -11,7 +11,7 @@ Do demonstracji potrzebujesz Git, Pythona 3.11 lub nowszego i dostępu do jedneg
 | Codex CLI | `codex` | `$agent-loop` |
 | Claude Code | `claude` | `/agent-loop` |
 
-Po nazwie skilla wpisz prompt z demonstracji. Jeśli narzędzie poprosi o zaufanie do projektu, sprawdź jego pliki i potwierdź w CLI. Sprawdź dostępność `lab-researcher`, `lab-implementer` i `lab-reviewer` w `/agents`, jeśli narzędzie zgłasza brak roli. Podczas planowania skill sam czeka na zgodę przed edycją. Jeżeli włączysz również natywny tryb tylko do planowania, przejdź do trybu z edycją przed rozpoczęciem implementacji.
+Po nazwie skilla wpisz prompt z demonstracji. Jeśli narzędzie poprosi o zaufanie do projektu, sprawdź jego pliki i zdecyduj w CLI. Gdy brakuje roli, w Claude Code sprawdź `/agents`, a w Codexie sprawdź, czy sesja wczytuje konfigurację projektu i ma dostęp do natywnej delegacji. W Codexie `/subagents` pozwala obejrzeć uruchomione wątki. Podczas planowania skill czeka na zgodę przed edycją. Jeżeli włączysz również natywny tryb tylko do planowania, przejdź do trybu z edycją przed rozpoczęciem implementacji.
 
 ## Demonstracja
 
@@ -40,5 +40,9 @@ Pliki TOML w `.codex/agents/` i Markdown w `.claude/agents/` określają instruk
 Źródłem workflow jest `.agents/skills/agent-loop/SKILL.md`. Po jego zmianie skopiuj plik do `.claude/skills/agent-loop/SKILL.md`. Test paczki wykryje rozbieżność. Do wykorzystania skilla w innym repozytorium skopiuj odpowiadający mu katalog skilla i trzy definicje ról do tych samych ścieżek w nowym projekcie.
 
 Skill przechowuje ustalenia w rozmowie. Funkcje sandboxa, zgód i dostarczania wiadomości podczas pracy zależą od CLI. Wiadomość użytkownika może trafić do koordynatora po zakończeniu bieżącego wywołania narzędzia. Powrót do użytkownika po każdej rundzie jest częścią procedury skilla.
+
+## Zakres weryfikacji
+
+Testy lokalne sprawdzają pliki obu integracji i bazowy kod demonstracyjny. Codex CLI 0.173.0 wczytał skill i zatrzymał turę po stwierdzeniu braku roli `lab-researcher` w środowisku testowym. Claude Code 2.1.220 wykrył skill i trzy definicje ról. Pełny przebieg z dwiema rundami review pozostaje do sprawdzenia według scenariusza powyżej.
 
 [Dokumentacja Codexa](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [Dokumentacja Claude Code](https://code.claude.com/docs/en/sub-agents) · [Format Agent Skills](https://agentskills.io/specification)
