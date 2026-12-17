@@ -7,9 +7,35 @@ description: Use when a code change calls for a human-approved plan, independent
 
 The main agent coordinates the task in the current conversation. Use the user's language for questions, plans, review summaries, and decisions. Keep subagent results as evidence and decisions in the main conversation.
 
-## Native delegation
+## Native delegation and automatic fallback
 
-Select the installed role by name with the current harness's native delegation tool. In Codex, request the named custom agent type in a fresh subagent context. In Claude Code, use `Agent` (called `Task` in some tool lists) with the named subagent type. Wait for the result. If the tool or required role is unavailable or fails, report which step and role are blocked and wait for direction. Never simulate a completed delegation.
+Prefer native named agent roles whenever available. Use the harness's native delegation tool. In Codex, request the named custom agent type in a fresh subagent context. In Claude Code, use `Agent` (called `Task` in some tool lists) with the named subagent type.
+
+If the harness supports subagents but cannot select the required named role, automatically use a generic subagent without requesting user confirmation. Only use fallback before the task starts. Wait for the result on either path.
+
+### Fallback procedure
+
+1. Locate the role definition for the current harness.
+   - In Codex, use `.codex/agents/<role-name>.toml`.
+   - In Claude Code, use `.claude/agents/<role-name>.md`.
+2. Resolve these paths from the root of the repository containing the skill. For a remote skill, use the same repository and exact commit as `SKILL.md`.
+3. Check that `name` matches the requested role and extract its nonempty instructions. In Codex, read the TOML `developer_instructions` value. In Claude Code, read the Markdown body after the frontmatter.
+4. Verify that the harness can preserve the required capabilities and enforce the role's tool restrictions, including any Claude Code `tools` allowlist. A prompt alone cannot enforce a tool restriction.
+5. Spawn a generic subagent in a fresh context with those restrictions in effect.
+6. Pass the original role instructions verbatim, followed by the task-specific instructions.
+7. Inherit the parent model and reasoning effort unless explicitly configured otherwise.
+8. Briefly tell the user which role used fallback and continue automatically.
+
+### Failure handling
+
+Stop, report the blocked step, role and reason, and wait for user direction if any of the following apply.
+
+- Subagent delegation is unavailable.
+- The role definition is missing, inaccessible or invalid.
+- Required capabilities or tool restrictions cannot be preserved.
+- Neither native nor fallback delegation can start.
+
+If an agent fails after starting work, report the failure and wait for user direction. Never use fallback to retry a task that has already started. Never simulate a completed delegation.
 
 | Role | Send | Receive |
 | --- | --- | --- |
