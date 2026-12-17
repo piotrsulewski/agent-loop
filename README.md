@@ -6,10 +6,10 @@ Agent Loop prowadzi zmianę w kodzie przez plan, implementację i niezależne re
 
 ### Z tego repozytorium
 
-Jeśli masz już lokalną kopię projektu, przejdź do jej głównego katalogu. Gdy otrzymasz link do repozytorium, podstaw go zamiast `URL_REPOZYTORIUM` i uruchom:
+Otwórz główny katalog lokalnej kopii projektu. Jeśli jeszcze jej nie masz, pobierz repozytorium i przejdź do katalogu projektu.
 
 ```bash
-git clone URL_REPOZYTORIUM agent-loop
+git clone https://github.com/piotrsulewski/agent-loop.git
 cd agent-loop
 ```
 
@@ -20,7 +20,15 @@ Skill i role są zapisane w repozytorium. Codex wykrywa `.agents/skills/`, a Cla
 | Codex CLI | `codex` | `$agent-loop` |
 | Claude Code | `claude` | `/agent-loop` |
 
-Po nazwie skilla wpisz prompt z demonstracji. Jeśli narzędzie poprosi o zaufanie do projektu, sprawdź jego pliki przed podjęciem decyzji. Gdy brakuje roli, w Claude Code sprawdź `/agents`, a w Codexie sprawdź, czy sesja wczytuje konfigurację projektu i ma dostęp do natywnej delegacji. W Codex CLI `/subagents` pozwala obejrzeć uruchomione wątki. Podczas planowania skill czeka na zgodę przed edycją. Jeżeli włączysz również natywny tryb tylko do planowania, przejdź do trybu z edycją przed rozpoczęciem implementacji.
+Po nazwie skilla wpisz prompt z demonstracji. Jeśli narzędzie poprosi o zaufanie do projektu, sprawdź jego pliki przed podjęciem decyzji. Podczas planowania skill czeka na zgodę przed edycją. Jeżeli włączysz również natywny tryb tylko do planowania, przejdź do trybu z edycją przed rozpoczęciem implementacji.
+
+### Jak działa delegowanie
+
+Koordynator najpierw wybiera rolę po nazwie. Jeśli narzędzie obsługuje subagentów, ale nie pozwala wybrać danej roli, koordynator automatycznie uruchamia zwykłego subagenta w osobnym kontekście. Przekazuje mu oryginalną instrukcję roli, a po niej konkretne zadanie. Informuje Cię o użyciu tego trybu (fallback) bez pytania o dodatkową zgodę. Nadal zatwierdzasz plan i decydujesz o wyniku każdej rundy review.
+
+Koordynator zatrzyma pracę i zapyta o decyzję, jeśli nie może uruchomić subagenta, odczytać poprawnej definicji roli lub zachować wymaganych możliwości i ograniczeń narzędzi. Dotyczy to m.in. listy dozwolonych narzędzi w Claude Code. Jeśli subagent rozpoczął zadanie i zgłosił błąd, koordynator pokaże błąd i poczeka na decyzję bez automatycznego ponawiania zadania.
+
+W Claude Code możesz sprawdzić dostępne role przez `/agents`. W Codex CLI `/subagents` pokazuje uruchomione wątki.
 
 ### W innym repozytorium
 
@@ -37,11 +45,23 @@ Możesz też otworzyć projekt docelowy w Codexie i wkleić ten prompt. Wstaw ś
 
 Po skopiowaniu wybierz w Codexie `$agent-loop`. Jeśli skill się nie pojawi, rozpocznij nową sesję w projekcie. Aby udostępnić go zespołowi, dołącz skopiowane pliki do commita.
 
+### Użycie z URL bez instalacji
+
+Jeśli agent ma dostęp do repozytorium źródłowego, możesz poprosić go o odczytanie instrukcji bez kopiowania plików do projektu. Przykładowy prompt dla Codexa używa adresu repozytorium i ścieżki do skilla.
+
+> Użyj skilla Agent Loop z https://github.com/piotrsulewski/agent-loop w bieżącym projekcie. Ustal SHA commita domyślnej gałęzi i z tego commita odczytaj `.agents/skills/agent-loop/SKILL.md`. Jeśli będzie potrzebny fallback, pobierz definicje ról z `.codex/agents/` z tego samego repozytorium i commita. Nie instaluj plików w projekcie. [Tu wpisz zadanie.]
+
+W Claude Code użyj ścieżek `.claude/skills/agent-loop/SKILL.md` oraz `.claude/agents/`. Przy każdym odczycie zdalnym zachowaj ten sam SHA, nawet gdy gałąź wskazuje już nowszy commit.
+
 ### Codex w przeglądarce
 
-Codex Cloud wczytuje skille zapisane w repozytorium. Udostępnij repozytorium z plikami skilla środowisku Codex Cloud, uruchom w nim zadanie i wpisz `Użyj skilla agent-loop z .agents/skills/agent-loop/SKILL.md`. Kolejne decyzje o planie i review przesyłaj w tym samym zadaniu. [Środowiska Codex Cloud](https://learn.chatgpt.com/docs/environments/cloud-environments#current-limitations) · [Kontynuowanie zadania w Codex Cloud](https://help.openai.com/en/articles/20001545-using-codex-cloud)
+Codex Cloud wczytuje skille zapisane w repozytorium. Udostępnij środowisku repozytorium ze skillem i plikami ról. Kolejne decyzje o planie i review przesyłaj w tym samym zadaniu. [Środowiska Codex Cloud](https://learn.chatgpt.com/docs/environments/cloud-environments#current-limitations) · [Kontynuowanie zadania w Codex Cloud](https://help.openai.com/en/articles/20001545-using-codex-cloud)
 
-Pełna pętla wymaga dostępu do niestandardowych ról z `.codex/agents/`. Dokumentacja opisuje te role dla lokalnych klientów Codexa, więc pełny przebieg w przeglądarce pozostaje niepotwierdzony. Na początek poproś o uruchomienie `lab-researcher`, żeby odczytał `demo/order-format.md` i podał kolumny CSV. Jeśli rola jest niedostępna, koordynator zgłosi blokadę. [Dokumentacja subagentów](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+[Dokumentacja subagentów](https://learn.chatgpt.com/docs/agent-configuration/subagents) opisuje role niestandardowe w lokalnych klientach Codexa. W Cloud sprawdź, czy sesja pozwala uruchomić subagenta po nazwie lub skorzystać z automatycznego fallbacku. W repozytorium demonstracyjnym możesz użyć poniższego polecenia.
+
+> Użyj skilla agent-loop z `.agents/skills/agent-loop/SKILL.md`. Poproś `lab-researcher` o odczytanie `demo/order-format.md` i podanie kolumn CSV.
+
+Sprawdź, czy koordynator faktycznie wywołał subagenta i poczekał na wynik. Przy braku możliwości delegowania powinien zgłosić blokadę i poczekać na decyzję.
 
 ## Demonstracja
 
@@ -73,6 +93,8 @@ Skill przechowuje ustalenia w rozmowie. Funkcje sandboxa, zgód i dostarczania w
 
 ## Zakres weryfikacji
 
-Testy lokalne sprawdzają pliki obu integracji i bazowy kod demonstracyjny. Codex CLI 0.173.0 wczytał skill i zatrzymał turę po stwierdzeniu braku roli `lab-researcher` w środowisku testowym. Claude Code 2.1.220 wykrył skill i trzy definicje ról. Pełny przebieg z dwiema rundami review pozostaje do sprawdzenia według scenariusza powyżej.
+Testy lokalne sprawdzają zgodność obu kopii skilla, definicje ról, strukturę instrukcji fallbacku i bazowy kod demonstracyjny. Nie uruchamiają subagentów. Wcześniejsza próba w Codex CLI 0.173.0 dotyczyła wersji sprzed dodania fallbacku. Claude Code 2.1.220 wykrył wtedy skill i trzy definicje ról.
+
+Aby sprawdzić fallback, użyj sesji, która pozwala delegować zadania, ale nie udostępnia roli po nazwie. Pozostaw pliki ról dostępne do odczytu. Po pierwszym poleceniu z demonstracji sprawdź, czy koordynator poinformował o użyciu zwykłego subagenta, odebrał jego wynik i zaczekał na zatwierdzenie planu. Pełny przebieg z dwiema rundami review i działanie w Codex Cloud pozostają do sprawdzenia.
 
 [Dokumentacja Codexa](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [Dokumentacja Claude Code](https://code.claude.com/docs/en/sub-agents) · [Format Agent Skills](https://agentskills.io/specification)

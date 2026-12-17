@@ -25,6 +25,37 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(metadata["name"], "agent-loop")
         self.assertTrue(0 < len(metadata["description"]) <= 1024)
 
+    def delegation_sections(self):
+        skill = (ROOT / ".agents" / SKILL).read_text(encoding="utf-8")
+        delegation = skill.partition("## Native delegation")[2].partition("\n|")[0]
+        selection, separator, fallback = delegation.partition("### Fallback procedure")
+        self.assertTrue(separator, "Missing fallback procedure")
+        procedure, separator, failure = fallback.partition("### Failure handling")
+        self.assertTrue(separator, "Missing fallback failure handling")
+        return selection, procedure, failure
+
+    def test_fallback_role_sources(self):
+        _, procedure, _ = self.delegation_sections()
+        self.assertIn(".codex/agents/<role-name>.toml", procedure)
+        self.assertIn("developer_instructions", procedure)
+        self.assertIn(".claude/agents/<role-name>.md", procedure)
+        self.assertIn("frontmatter", procedure)
+        self.assertIn("commit", procedure)
+
+    def test_automatic_fallback_and_failure_handling(self):
+        selection, steps, failure = self.delegation_sections()
+        self.assertRegex(selection, r"automatic\w* [^.]*generic subagent")
+        self.assertRegex(selection, r"without [^.]*confirmation")
+        self.assertLess(steps.index("tool restrictions"), steps.index("generic subagent"))
+        self.assertIn("fresh context", steps)
+        self.assertIn("verbatim", steps)
+        self.assertIn("reasoning effort", steps)
+        self.assertIn("role definition", failure)
+        self.assertIn("tool restrictions", failure)
+        self.assertRegex(failure, r"wait [^.]*user")
+        self.assertRegex(failure.lower(), r"(never|do not) [^.]*retry")
+        self.assertRegex(failure.lower(), r"(never|do not) [^.]*simulate")
+
     def test_each_role_has_a_native_definition_in_both_harnesses(self):
         for role in ROLES:
             with self.subTest(role=role):
